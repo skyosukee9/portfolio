@@ -77,3 +77,30 @@
     });
   });
 })();
+
+(() => {
+ const root=document.documentElement;
+ const chapters=[['about','プロフィール・実績'],['works','案件例'],['career','経歴'],['skills','スキルセット'],['ai','AI活用']];
+ const chip=document.createElement('div');chip.className='chapter-indicator';chip.setAttribute('aria-hidden','true');document.body.append(chip);
+ const ambient=document.createElement('div');ambient.className='scroll-ambient';ambient.setAttribute('aria-hidden','true');document.body.prepend(ambient);
+ const works=[...document.querySelectorAll('.work')], years=[...document.querySelectorAll('.timeline-row')], skills=[...document.querySelectorAll('.skill-row')], headings=[...document.querySelectorAll('.section-heading')];
+ const sections=chapters.map(([id,label])=>({el:document.getElementById(id),label,id}));
+ const clamp=x=>Math.max(0,Math.min(1,x));let pending=false;
+ function render(){
+  pending=false;const vh=innerHeight,off=root.classList.contains('no-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelector('.header').classList.toggle('scrolled',scrollY>40);
+  let current=null;for(const section of sections){if(section.el.getBoundingClientRect().top<vh*.48)current=section}
+  chip.classList.toggle('shown',!!current);if(current)chip.textContent=current.label;
+  document.querySelectorAll('nav a').forEach(a=>{if(current&&a.hash==='#'+current.id)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
+  headings.forEach(el=>{const r=el.getBoundingClientRect();el.style.setProperty('--heading-line',off?1:clamp((vh-r.top)/(vh*.65)))});
+  works.forEach(el=>{const r=el.getBoundingClientRect();if(r.bottom<0||r.top>vh)return;const p=clamp((vh-r.top)/(vh+r.height));el.style.setProperty('--image-scale',off?1:1.12-p*.12);el.style.setProperty('--image-saturation',off?1:.55+p*.65);el.classList.toggle('in-focus',r.top<vh*.6&&r.bottom>vh*.25)});
+  years.forEach(el=>{const r=el.getBoundingClientRect();el.style.setProperty('--year-progress',off?1:clamp((vh*.6-r.top)/r.height));el.classList.toggle('in-focus',r.top<vh*.65&&r.bottom>vh*.35)});
+  [...skills,...document.querySelectorAll('.ai-examples li')].forEach(el=>{const r=el.getBoundingClientRect();el.classList.toggle('in-focus',r.top<vh*.7&&r.bottom>vh*.35)});
+  const ai=document.querySelector('.ai-art'),r=ai.getBoundingClientRect();if(r.bottom>0&&r.top<vh)ai.style.setProperty('--ai-turn',off?'0deg':((clamp((vh-r.top)/(vh+r.height))-.5)*65)+'deg');
+ }
+ function request(){if(!pending){pending=true;requestAnimationFrame(render)}}
+ addEventListener('scroll',request,{passive:true});addEventListener('resize',request);
+ document.getElementById('motion').addEventListener('click',request);
+ matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',request);render();
+})();
+
